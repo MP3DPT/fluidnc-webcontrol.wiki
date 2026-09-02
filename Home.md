@@ -19,6 +19,7 @@ This project is an independent community effort and is not affiliated with or en
 - [Fan SHIM Control](Plugin-Fan-SHIM-Control)
 - [Notifications](Plugin-Notifications)
 - [Smart Plug Control](Plugin-Smart-Plug-Control)
+- [Surfacing / Facing](Plugin-Surfacing-Facing) — G-code generator, lives under the sidebar's **Tools** tab
 - [Webcam Preview](Plugin-Webcam-Preview)
 - [Z-Probe | Touch Plate](Plugin-Z-Probe-Touch-Plate)
 - [Writing a Plugin](Writing-a-Plugin) — the real `PluginContext` API, for anyone building their own

@@ -10,7 +10,7 @@ There are two ways to get the app running on the Pi. Pick one.
 
 ## Option A — Pre-flashed SD card image (fastest)
 
-1. Download `fluidnc-webcontrol.img.xz` from the [latest release](https://github.com/MP3DPT/fluidnc-webcontrol/releases/latest).
+1. Download the `.img.xz` file from the [latest release](https://github.com/MP3DPT/fluidnc-webcontrol/releases/latest)'s Assets (named `fluidnc-webcontrol-vX.Y.Z.img.xz`, matching that release's version).
 2. Open [Raspberry Pi Imager](https://www.raspberrypi.com/software/), choose **"Use custom"**, and select the downloaded file directly — it decompresses automatically, no OS customization step needed, and SSH is already enabled.
 3. Flash it, then boot the Pi with the controller connected over USB (or connect it to your network over Ethernet/WiFi — see below).
 4. Open `http://<pi-ip-address>:8000` from any browser on the network. No install step required.
@@ -41,7 +41,7 @@ If you'd rather not run the installer, or want a one-off foreground process inst
 
 1. Open the app in a browser — the **Connection** panel is top-left.
 2. Pick your controller's serial port from the dropdown (usually `/dev/ttyUSB0` or similar) and click **Connect**. If nothing shows up, click the refresh icon next to the dropdown, and double-check the USB cable and that FluidNC is actually running on the controller.
-3. Click **Home** to home the machine, if your setup has limit switches and homing configured.
+3. Click **Home** to home the machine, if your setup has limit switches and homing configured. The Home button pulses orange as a reminder whenever you're connected but haven't homed yet this session — the app has no reliable way to ask the controller "were you already homed", so every fresh connection is treated as needing one. **Park** (next to Jog Control) stays disabled until homing completes, since parking without a real reference position risks a crash.
 4. The **Toolpath** panel shows a live 3D preview once you load a G-code file; the grid auto-fits whatever's loaded, with the origin (0,0) anchored at a corner to match where a machine's home position usually sits.
 
 Want to try it out before running a real job? [`samples/gcode_test.gcode`](https://github.com/MP3DPT/fluidnc-webcontrol/blob/master/samples/gcode_test.gcode) in the repo is a small, safe test cut — good for a first **Run**, or for checking a plugin fires correctly, ideally with no tool installed the first time.
@@ -49,6 +49,9 @@ Want to try it out before running a real job? [`samples/gcode_test.gcode`](https
 ## Where to go next
 
 - Set your spoilboard's actual size under **Settings → Working Area** so the grid switches from auto-fit to your fixed size, and loading a job that doesn't fit warns you which side(s) it exceeds. Leave both dimensions at 0 to keep auto-fit.
+- Try the **Tools** sidebar tab for one-off generators like [Surfacing / Facing](Plugin-Surfacing-Facing) — configure it, generate, and the toolpath loads straight into the Program tab ready to run.
+- Set your preferred default corner under **Settings → Park Corner**, then use the **Park** button next to Jog Control any time you want the spindle rapidly out of the way — purely on demand, never triggered automatically when a job finishes.
+- In the **Console** tab, ↑/↓ recall commands you've actually sent — this history is saved on the Pi itself, so it survives a reboot and looks the same from any device.
 - Browse the [Plugins](Plugins) page to add fan control, notifications, a smart-plug spindle switch, webcam preview, or touch-plate Z-probing.
 - Use **Settings → Backup & Restore → Export backup** before reinstalling the app on a new device, or just to have a copy of your settings and plugin config.
 - Check [Updating the App](Updating-the-App) to understand how new releases reach your Pi.

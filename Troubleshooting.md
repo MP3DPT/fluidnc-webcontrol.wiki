@@ -16,6 +16,12 @@ This is expected, not a bug. The app sends one G-code line and waits for FluidNC
 **Loaded job shows a warning that it's bigger than the working area.**
 You've set a fixed working area size under **Settings → Working Area**. Either the job genuinely doesn't fit your spoilboard, or your working area dimensions need adjusting. Set both dimensions to 0 to go back to auto-fit (the grid sizes itself to whatever's loaded).
 
+**Park button is disabled / Home button keeps pulsing orange even though the machine is fine.**
+Park requires the machine to have been homed *this session* — the app has no reliable way to ask the controller whether it was already homed before this connection, and a freshly power-cycled controller can report Idle immediately rather than some locked alarm state. Click **Home** once; both the pulsing and the disabled Park button clear as soon as `$H` completes successfully. This resets on every disconnect and on any alarm, so it can reappear after either of those even if you'd homed earlier in the same session.
+
+**The machine doesn't park automatically when a job finishes anymore.**
+That's intentional (removed in v0.4.8) — it used to fight a G-code file's own end-of-program move, since plenty of CAM posts already emit a return-to-0,0 before `M30`. The machine now just does whatever the loaded file does at the end; use the **Park** button afterward yourself if you want the spindle out of the way.
+
 ## Updating
 
 **"Update now" downloads and builds successfully but fails restarting the service.**

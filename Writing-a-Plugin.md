@@ -40,6 +40,7 @@ your-plugin-id/
 | `entry` | Yes | Relative path to your entry module, e.g. `"index.js"` |
 | `panel` | No | Set `true` if this plugin renders a live panel on the main dashboard (below Actions), not just a Settings page. Your plugin must register a `GET /panel` route (see below) returning a self-contained HTML page — the frontend just iframes whatever that route returns |
 | `panelColumn` | No | `"left"` (default, below Actions) or `"right"` (next to Jog Control) — only matters if `panel: true` |
+| `tool` | No | Set `true` if this is a one-off generator/wizard (configured occasionally, not glanced at during a job) rather than a live dashboard panel — see [Tool plugins](#tool-plugins-the-tools-tab) below |
 
 ## Entry module
 
@@ -119,6 +120,33 @@ export function activate(ctx) {
 
 The real bundled example is [`zprobe-touchplate`](https://github.com/MP3DPT/fluidnc-webcontrol/blob/master/plugins/zprobe-touchplate/index.js) — its panel talks back to the parent app via `postMessage` for live machine state and to invoke actions, since an iframe can't call `ctx` directly.
 
+### Tool plugins (the Tools tab)
+
+Set `"tool": true` in `plugin.json` instead of (or alongside) `"panel"` for something you configure occasionally and use once — a G-code generator, a setup wizard — rather than something worth permanently occupying dashboard space. It's listed under the sidebar's **Tools** tab; opening it shows a modal that iframes a `GET /dialog` route your plugin registers, using the same self-contained-HTML contract and `postMessage` bridge as a `panel` route:
+
+```js
+export function activate(ctx) {
+  ctx.app.get('/dialog', (_req, res) => {
+    res.set('Content-Type', 'text/html');
+    res.send(renderDialogHtml());
+  });
+
+  ctx.registerAction('generate', async (params) => {
+    const gcode = buildGcode(params);
+    return { filename: 'my-toolpath.gcode', gcode, lines: gcode.split('\n').length };
+  });
+}
+```
+
+Two extra `postMessage` types are available only inside a tool dialog (in addition to the ones documented in the parent-communication comment at the top of [`PluginToolDialog.tsx`](https://github.com/MP3DPT/fluidnc-webcontrol/blob/master/frontend/src/components/PluginToolDialog.tsx)):
+
+| Message | What it does |
+|---|---|
+| `{ type: 'loadGcode', name, gcode }` | Loads `gcode` into the Program tab under `name` — the same path the File Manager's own load/drag-and-drop uses. This is *not* `ctx.runner.load()` — the frontend's 3D preview and current filename are local React state, only ever set by the browser's own load path |
+| `{ type: 'closeToolDialog' }` | Closes the modal — send this once you're done, typically right after `loadGcode`, e.g. after a short delay so the user sees a "Loaded N lines" confirmation first |
+
+The real bundled example is [`surfacing-generator`](https://github.com/MP3DPT/fluidnc-webcontrol/blob/master/plugins/surfacing-generator/index.js) (see [Surfacing / Facing](Plugin-Surfacing-Facing) for what it does from a user's perspective).
+
 ## settingsSchema.json
 
 Optional, but this is what actually draws your plugin's Settings page — no separate frontend code needed for ordinary fields.
@@ -172,4 +200,4 @@ Users install it via **Plugins → Install from .zip**, pasting a direct downloa
 
 ## Full working examples
 
-Every plugin under [`plugins/`](https://github.com/MP3DPT/fluidnc-webcontrol/tree/master/plugins) in the main repo is a real, shipped example — `zprobe-touchplate` for a dashboard panel, `smart-plug-control` for `registerBeforeRun` and a `showIf`-heavy settings schema, `fan-shim-control` for a simple polling loop with test actions, `notifications` for a multi-provider settings schema, and `webcam-preview` for `ctx.app` serving something other than a `panel` route (its MJPEG proxy).
+Every plugin under [`plugins/`](https://github.com/MP3DPT/fluidnc-webcontrol/tree/master/plugins) in the main repo is a real, shipped example — `zprobe-touchplate` for a dashboard panel, `smart-plug-control` for `registerBeforeRun` and a `showIf`-heavy settings schema, `fan-shim-control` for a simple polling loop with test actions, `notifications` for a multi-provider settings schema, `webcam-preview` for `ctx.app` serving something other than a `panel` route (its MJPEG proxy), and `surfacing-generator` for a `tool: true` plugin with a `/dialog` route and `loadGcode`/`closeToolDialog`.

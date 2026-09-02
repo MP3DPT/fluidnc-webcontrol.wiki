@@ -9,6 +9,7 @@
 - [Fan SHIM Control](Plugin-Fan-SHIM-Control)
 - [Notifications](Plugin-Notifications)
 - [Smart Plug Control](Plugin-Smart-Plug-Control)
+- [Surfacing / Facing](Plugin-Surfacing-Facing)
 - [Webcam Preview](Plugin-Webcam-Preview)
 - [Z-Probe \| Touch Plate](Plugin-Z-Probe-Touch-Plate)
 - [Writing a Plugin](Writing-a-Plugin)
