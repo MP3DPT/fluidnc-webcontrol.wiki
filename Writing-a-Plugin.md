@@ -41,6 +41,7 @@ your-plugin-id/
 | `panel` | No | Set `true` if this plugin renders a live panel on the main dashboard (below Actions), not just a Settings page. Your plugin must register a `GET /panel` route (see below) returning a self-contained HTML page — the frontend just iframes whatever that route returns |
 | `panelColumn` | No | `"left"` (default, below Actions) or `"right"` (next to Jog Control) — only matters if `panel: true` |
 | `tool` | No | Set `true` if this is a one-off generator/wizard (configured occasionally, not glanced at during a job) rather than a live dashboard panel — see [Tool plugins](#tool-plugins-the-tools-tab) below |
+| `fullscreen` | No | Only meaningful with `tool: true`. Set `true` if your dialog needs real screen space (a live camera preview, a large visual editor) instead of the normal small centered modal — see [Fullscreen tool dialogs](#fullscreen-tool-dialogs) below |
 
 ## Entry module
 
@@ -146,6 +147,16 @@ Two extra `postMessage` types are available only inside a tool dialog (in additi
 | `{ type: 'closeToolDialog' }` | Closes the modal — send this once you're done, typically right after `loadGcode`, e.g. after a short delay so the user sees a "Loaded N lines" confirmation first |
 
 The real bundled example is [`surfacing-generator`](https://github.com/MP3DPT/fluidnc-webcontrol/blob/master/plugins/surfacing-generator/index.js) (see [Surfacing / Facing](Plugin-Surfacing-Facing) for what it does from a user's perspective).
+
+### Fullscreen tool dialogs
+
+Set `"fullscreen": true` alongside `"tool": true` if your dialog genuinely needs the whole screen — a live camera preview for part calibration/alignment is the motivating case, but any visual editor too cramped for the normal small modal qualifies. Nothing changes in your plugin's own code — `/dialog` still returns the same self-contained HTML, same `postMessage` bridge, same everything. The app handles the rest:
+
+- The dialog renders edge-to-edge (no centered box, no padding, no rounded corners) instead of the normal small modal
+- It also requests real browser fullscreen (removing the browser's own chrome too) — this is a *request*, not a guarantee; if the browser refuses it for any reason, your dialog still gets the full-viewport CSS treatment above regardless, so it's never worse off than an ordinary tool dialog
+- If fullscreen ends for any reason (Escape, the browser's own exit control), the whole dialog closes rather than leaving a small modal to reappear on its own
+
+**Why this needs the app's help, and can't be done from inside your own plugin**: the Fullscreen API can only be requested inside the same click/gesture that triggers it — by the time your plugin's own script (loaded into the iframe over the network) could call it, that gesture has already expired, and every browser refuses the request. This isn't a FluidNC-WebControl limitation, it's a browser security restriction that applies to any site. The app works around it by requesting fullscreen itself, synchronously, in the exact click that opens your dialog — one React render tick later is already too late, confirmed the hard way while building this. Nothing for a plugin author to do beyond setting the manifest field.
 
 ## settingsSchema.json
 
