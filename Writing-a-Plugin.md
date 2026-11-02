@@ -41,7 +41,7 @@ your-plugin-id/
 | `panel` | No | Set `true` if this plugin renders a live panel on the main dashboard (below Actions), not just a Settings page. Your plugin must register a `GET /panel` route (see below) returning a self-contained HTML page — the frontend just iframes whatever that route returns |
 | `panelColumn` | No | `"left"` (default, below Actions) or `"right"` (next to Jog Control) — only matters if `panel: true` |
 | `tool` | No | Set `true` if this is a one-off generator/wizard (configured occasionally, not glanced at during a job) rather than a live dashboard panel — see [Tool plugins](#tool-plugins-the-tools-tab) below |
-| `fullscreen` | No | Only meaningful with `tool: true`. Set `true` if your dialog needs real screen space (a live camera preview, a large visual editor) instead of the normal small centered modal — see [Fullscreen tool dialogs](#fullscreen-tool-dialogs) below |
+| `fullscreen` | No | Only meaningful with `tool: true`. Set `true` if your dialog needs real screen space (a live camera preview, a large visual editor) instead of the normal small centered modal. It fills the browser window (not real browser fullscreen) — see [Fullscreen tool dialogs](#fullscreen-tool-dialogs) below |
 
 ## Entry module
 
@@ -150,13 +150,35 @@ The real bundled example is [`surfacing-generator`](https://github.com/MP3DPT/fl
 
 ### Fullscreen tool dialogs
 
-Set `"fullscreen": true` alongside `"tool": true` if your dialog genuinely needs the whole screen — a live camera preview for part calibration/alignment is the motivating case, but any visual editor too cramped for the normal small modal qualifies. Nothing changes in your plugin's own code — `/dialog` still returns the same self-contained HTML, same `postMessage` bridge, same everything. The app handles the rest:
+Set `"fullscreen": true` alongside `"tool": true` if your dialog needs more room than the normal small centered modal — a live camera preview for part calibration/alignment is the motivating case, but any visual editor qualifies. Nothing changes in your plugin's own code: `/dialog` still returns the same self-contained HTML, with the same `postMessage` bridge.
 
-- The dialog renders edge-to-edge (no centered box, no padding, no rounded corners) instead of the normal small modal
-- It also requests real browser fullscreen (removing the browser's own chrome too) — this is a *request*, not a guarantee; if the browser refuses it for any reason, your dialog still gets the full-viewport CSS treatment above regardless, so it's never worse off than an ordinary tool dialog
-- If fullscreen ends for any reason (Escape, the browser's own exit control), the whole dialog closes rather than leaving a small modal to reappear on its own
+What the app does with the flag:
 
-**Why this needs the app's help, and can't be done from inside your own plugin**: the Fullscreen API can only be requested inside the same click/gesture that triggers it — by the time your plugin's own script (loaded into the iframe over the network) could call it, that gesture has already expired, and every browser refuses the request. This isn't a FluidNC-WebControl limitation, it's a browser security restriction that applies to any site. The app works around it by requesting fullscreen itself, synchronously, in the exact click that opens your dialog — one React render tick later is already too late, confirmed the hard way while building this. Nothing for a plugin author to do beyond setting the manifest field.
+- The dialog fills the whole browser window, edge to edge (no centered box, no padding, no rounded corners), instead of the normal small modal
+- The browser's own chrome (tabs, address bar) stays visible, so the user can still reach the rest of their browser while the dialog is open
+- Escape and `{ type: 'closeToolDialog' }` close it exactly as they do for a normal tool dialog
+
+This is deliberately a window-fill only, **not** the browser's real Fullscreen API. An earlier version also requested real fullscreen, and it was removed: the browser only honours that request inside the click that triggers it, so it was unreliable, and a native `<input type="file">` picker forces real fullscreen to exit, which closed the whole dialog mid-selection. Nothing for a plugin author to do beyond setting the manifest field.
+
+### Core state passed to tool dialogs (`coreState`)
+
+When your dialog's iframe finishes loading, the app posts it a `coreState` message with settings your plugin would otherwise have to ask the user for again:
+
+```js
+window.addEventListener('message', (event) => {
+  if (event.data?.type !== 'coreState') return;
+  const { config, workingArea, parkCorner } = event.data;
+  // ...
+});
+```
+
+| Field | Meaning |
+|---|---|
+| `config` | Your plugin's own saved settings (what `ctx.settings.get()` returns on the backend) |
+| `workingArea` | `{ width, height }` from **Settings → Working Area** (the spoilboard size). `0` means "not configured" — fall back to asking the user |
+| `parkCorner` | `{ x, y }` from **Settings → Working Area → Park Corner**, where each axis is `'home'` or `'far'`. Use it to send the spindle to the user's own configured safe corner instead of duplicating that setting |
+
+It is sent once per dialog open, from the iframe's `load` event, so register your `message` listener before the page finishes loading (an inline script in `<head>` or at the top of `<body>` is fine). Treat the values as a snapshot taken when the dialog opened.
 
 ## settingsSchema.json
 
